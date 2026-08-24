@@ -20,6 +20,17 @@ const pagedTip = ` (${[
     `${pico.cyan('<enter>')} 下一步：翻页 / 确认 / 返回`
 ].join(', ')})`
 
+/**
+ * inquirer 把 instructions 拼在 message 那一行，并且**按下第一个键后就隐藏**。
+ * 提示一消失该行变短，原本折行的话整个列表会往上跳一行，很晃眼。
+ *
+ * 所以关掉内置的（instructions: false），改成固定占一行放进 message ——
+ * 位置固定、永不消失，行数也就恒定了。
+ */
+function withTip(message: string, tip: string) {
+    return `${message}\n${tip}`
+}
+
 /** 「返回主菜单」哨兵值 */
 export const BACK = 'ZBACK' as const
 export type Back = typeof BACK
@@ -190,10 +201,13 @@ export async function pickEpisodes(
         const slice = episodes.slice((page - 1) * pageSize, page * pageSize)
 
         const selected = await Checkbox({
-            message: `${message} [第${page}/${totalPages}页 已选${picked.length}]`,
+            message: withTip(
+                `${message} [第${page}/${totalPages}页 已选${picked.length}]`,
+                pagedTip
+            ),
             pageSize: pageSize + 2,
             loop: true,
-            instructions: pagedTip,
+            instructions: false,
             // 已下载的章节照样列出来并打勾标记，但**依然可选** ——
             // 从列表里抹掉就看不出下没下过；用 disabled 标灰又会导致想重下也选不了，
             // 而且方向键会跳过它们
@@ -218,18 +232,31 @@ export async function pickEpisodes(
             if (!picked.some((p) => p.id === ep.id)) picked.push(ep)
         }
 
+        // 把「最可能想做的事」排在第一位 —— 光标默认停在首项。
+        // 选了章节就是去确认，没选就是翻页或走人；不能反过来把人困在这儿。
+        const hasPicks = picked.length > 0
         const navChoices = []
+
+        if (hasPicks) {
+            navChoices.push({
+                name: `${pico.green('✔')} 加入队列 (已选${picked.length})，回列表继续挑别的`,
+                value: 'done'
+            })
+        }
         if (page < totalPages) {
             navChoices.push({ name: '下一页 >>', value: 'next' })
         }
         if (page > 1) {
             navChoices.push({ name: '<< 上一页', value: 'prev' })
         }
+        if (!hasPicks && preselected.length > 0) {
+            // 本来在队列里，这次全取消了 —— 得给个确认移除的出口
+            navChoices.push({ name: '从队列中移除这本', value: 'done' })
+        }
         navChoices.push({
-            name: `加入队列 (已选${picked.length})，回列表继续挑别的`,
-            value: 'done'
+            name: hasPicks ? '放弃这次选择，回漫画列表' : '回漫画列表',
+            value: 'back'
         })
-        navChoices.push({ name: '放弃，回漫画列表', value: 'back' })
 
         const nav = await Select({
             message: `第${page}/${totalPages}页 — 下一步？`,
@@ -245,11 +272,6 @@ export async function pickEpisodes(
             continue
         }
         if (nav === 'back') return { action: 'back' }
-        // 本来就没在队列里、又一章没选，多半是误按
-        if (picked.length === 0 && preselected.length === 0) {
-            log.warn('还没有选中任何章节')
-            continue
-        }
         // 按原顺序返回，不受跨页勾选顺序影响
         return {
             action: 'confirm',
@@ -319,10 +341,13 @@ export async function chooseExcludes(
     }
 
     const chosen = await Checkbox({
-        message: '排除分类 — 勾中的不会出现在任何列表里 (搜索/收藏夹/排行榜)',
+        message: withTip(
+            '排除分类 — 勾中的不会出现在任何列表里 (搜索/收藏夹/排行榜)',
+            helpTip
+        ),
         pageSize: 30,
         loop: true,
-        instructions: helpTip,
+        instructions: false,
         choices: list.map((t) => ({
             name: t,
             value: t,
@@ -417,10 +442,10 @@ export async function chooseFilter(
                 continue
             }
             filter.cats = await Checkbox({
-                message: '只看这些分类 (一个都不选 = 全部)',
+                message: withTip('只看这些分类 (一个都不选 = 全部)', helpTip),
                 pageSize: 30,
                 loop: true,
-                instructions: helpTip,
+                instructions: false,
                 choices: list.map((t) => ({
                     name: t,
                     value: t,
