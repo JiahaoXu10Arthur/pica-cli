@@ -232,22 +232,22 @@ export async function pickEpisodes(
             if (!picked.some((p) => p.id === ep.id)) picked.push(ep)
         }
 
-        // 把「最可能想做的事」排在第一位 —— 光标默认停在首项。
-        // 选了章节就是去确认，没选就是翻页或走人；不能反过来把人困在这儿。
+        // 翻页排在最前 —— 挑章节是边翻边勾，翻页比确认高频得多，
+        // 光标默认停在首项正好落在它上面。
         const hasPicks = picked.length > 0
         const navChoices = []
 
-        if (hasPicks) {
-            navChoices.push({
-                name: `${pico.green('✔')} 加入队列 (已选${picked.length})，回列表继续挑别的`,
-                value: 'done'
-            })
-        }
         if (page < totalPages) {
             navChoices.push({ name: '下一页 >>', value: 'next' })
         }
         if (page > 1) {
             navChoices.push({ name: '<< 上一页', value: 'prev' })
+        }
+        if (hasPicks) {
+            navChoices.push({
+                name: `${pico.green('✔')} 加入队列 (已选${picked.length})，回列表继续挑别的`,
+                value: 'done'
+            })
         }
         if (!hasPicks && preselected.length > 0) {
             // 本来在队列里，这次全取消了 —— 得给个确认移除的出口
