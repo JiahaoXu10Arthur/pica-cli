@@ -1,7 +1,7 @@
 {
   "name": "pica-cli",
   "author": "justorez",
-  "version": "1.5.3",
+  "version": "1.5.3-fork.1",
   "description": "😉 哔咔漫画下载器",
   "packageManager": "pnpm@9.0.0",
   "type": "module",
@@ -10,7 +10,6 @@
     "pica-zip": "dist/zip.js"
   },
   "scripts": {
-    "postinstall": "simple-git-hooks",
     "dev": "tsx src/index.ts",
     "dev:zip": "tsx src/zip.ts",
     "start": "node dist/index.js",

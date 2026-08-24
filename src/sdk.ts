@@ -137,9 +137,9 @@ export class Pica {
     /**
      * 排行榜
      */
-    async leaderboard() {
+    async leaderboard(tt = 'H24') {
         const params = new URLSearchParams({
-            tt: 'H24', // H24, D7, D30 (天/周/月)
+            tt, // H24, D7, D30 (天/周/月)
             ct: 'VC'
         })
         const url = `comics/leaderboard?${params}`
@@ -256,9 +256,15 @@ export class Pica {
         return fs.writeFile(file, res.data)
     }
 
-    async search(keyword: string, page = 1, sort = this.Order.loved) {
+    async search(
+        keyword: string,
+        page = 1,
+        sort = this.Order.loved,
+        categories: string[] = []
+    ) {
         const url = `comics/advanced-search?page=${page}`
-        const data = { keyword, sort }
+        const data: Record<string, unknown> = { keyword, sort }
+        if (categories.length) data.categories = categories
         const res = await this.request<PageSearch>('post', url, data)
         return res.comics
     }

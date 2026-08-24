@@ -19,7 +19,9 @@ export default defineConfig({
     output: {
         dir: 'dist',
         entryFileNames: '[name].js',
-        format: 'es'
+        format: 'es',
+        // 没有 shebang 时 npm 生成的 Windows shim 会把 .js 丢给 WScript
+        banner: '#!/usr/bin/env node'
     },
     external: [...Object.keys(pkg.dependencies), ...builtinModules, /node:/],
     plugins: [
